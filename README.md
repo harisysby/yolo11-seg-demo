@@ -4,11 +4,13 @@ Aplikasi web lokal untuk **segmentasi instance**. Upload sebuah gambar, lalu YOL
 dengan mask per piksel, kotak, dan label kelas (80 kelas COCO), serta menghitung jumlah objek per kelas.
 Semua berjalan di laptop: tanpa kamera, tanpa internet (setelah setup), dan tanpa GPU NVIDIA.
 
+Video penjelasan: https://youtu.be/EnA1gGXlvvs
+
 ![Tampilan aplikasi dalam mode Bandingkan](results/ui_demo.jpg)
 
 ## Fitur
 
-- **Input gambar:** klik, seret file, tempel dari clipboard (Ctrl+V), atau pilih salah satu dari 6 gambar contoh.
+- **Input gambar:** klik, seret file, tempel dari clipboard (Ctrl+V), atau pilih salah satu gambar contoh di `samples/`.
 - **Proses otomatis:** hasil diperbarui setiap kali gambar, model, ambang confidence, atau tampilan kotak berubah.
 - **Dua model:** Nano (2,9 jt parameter, cepat) dan Small (10,1 jt parameter, lebih akurat).
 - **Tiga mode tampilan:** Hasil, **Bandingkan** (garis geser antara gambar asli dan hasil), dan Asli.
