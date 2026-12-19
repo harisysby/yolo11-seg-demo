@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+models/
+.build-tmp/
+slides/node_modules/
+
+# Bukan source code (narasi, slide, hasil, sampel)
+NARASI_VIDEO.*
+NASKAH_VIDEO.md
+CHANGELOG.md
+slides/
+results/*
+!results/ui_demo.jpg
+samples/*
+!samples/bus.jpg
+!samples/zidane.jpg
+~$*

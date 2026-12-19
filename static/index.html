@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Segmentasi Objek YOLO11</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23151A2D'/%3E%3Cpath d='M9 22c0-6 4-12 9-12 3 0 5 2 5 5 0 5-6 9-14 7z' fill='%23FF4D6D'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-has-image="false">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" />
+        <path d="M9 22c0-6 4-12 9-12 3 0 5 2 5 5 0 5-6 9-14 7z" />
+      </svg>
+      <div>
+        <h1>Segmentasi Objek</h1>
+        <p class="brand-sub">YOLO11-seg, 80 kelas COCO, berjalan lokal</p>
+      </div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span><span id="status-text">Menghubungkan…</span>
+    </div>
+  </header>
+
+  <input type="file" id="file-input" accept="image/jpeg,image/png,image/bmp,image/webp" hidden>
+
+  <main class="workbench">
+    <!-- Panel kiri: input dan pengaturan -->
+    <aside class="panel panel-input" aria-label="Gambar dan pengaturan">
+      <section class="block" aria-labelledby="h-gambar">
+        <h2 id="h-gambar">Gambar</h2>
+        <button type="button" class="dropzone" id="dropzone">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+          <span class="dz-text">
+            <span class="dz-main" data-empty="Seret gambar ke sini atau pilih file" data-filled="Ganti gambar">Seret gambar ke sini atau pilih file</span>
+            <span class="dz-hint">JPG, PNG, BMP, WEBP sampai 15 MB. Bisa juga tempel dengan Ctrl+V.</span>
+          </span>
+        </button>
+        <p class="sublabel" id="samples-label">Atau coba gambar contoh</p>
+        <ul class="samples" id="samples" aria-labelledby="samples-label"></ul>
+      </section>
+
+      <section class="block" aria-labelledby="h-pengaturan">
+        <h2 id="h-pengaturan">Pengaturan</h2>
+        <div class="field">
+          <p class="field-label" id="model-label">Model</p>
+          <div class="segmented" id="model-group" role="radiogroup" aria-labelledby="model-label"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="conf">Ambang confidence</label>
+            <output id="conf-value" for="conf">0,25</output>
+          </div>
+          <input type="range" id="conf" min="0.05" max="0.95" step="0.05" value="0.25" aria-describedby="conf-ends">
+          <div class="range-ends" id="conf-ends"><span>Lebih banyak objek</span><span>Lebih yakin</span></div>
+        </div>
+
+        <label class="switch">
+          <input type="checkbox" id="show-boxes" checked>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span>Tampilkan kotak dan label</span>
+        </label>
+      </section>
+    </aside>
+
+    <!-- Tengah: area gambar -->
+    <section class="stage-wrap" aria-label="Hasil segmentasi">
+      <div class="stage-toolbar" id="toolbar">
+        <div class="tabs" role="tablist" id="view-tabs" aria-label="Mode tampilan">
+          <button role="tab" id="tab-result" data-view="result" aria-selected="true" aria-controls="viewer">Hasil</button>
+          <button role="tab" id="tab-compare" data-view="compare" aria-selected="false" aria-controls="viewer">Bandingkan</button>
+          <button role="tab" id="tab-original" data-view="original" aria-selected="false" aria-controls="viewer">Asli</button>
+        </div>
+        <div class="file-chip">
+          <span class="file-name" id="file-name"></span>
+          <button type="button" class="icon-btn" id="clear" aria-label="Hapus gambar dan mulai dari awal" title="Hapus gambar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <a class="btn-ghost" id="download" download hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+          <span class="btn-label">Unduh hasil</span>
+        </a>
+      </div>
+
+      <div class="stage" id="stage" data-view="result" data-state="empty" aria-busy="false">
+        <div class="empty" id="empty">
+          <p class="empty-title">Pilih gambar untuk mulai</p>
+          <p class="empty-text">Seret file ke area ini, tempel dari clipboard, atau pilih gambar contoh. Hasil muncul otomatis.</p>
+          <button type="button" class="btn-primary" id="empty-pick">Pilih gambar</button>
+        </div>
+
+        <figure class="viewer" id="viewer" role="tabpanel" aria-labelledby="tab-result">
+          <div class="frame" id="frame">
+            <img id="img-original" alt="Gambar asli">
+            <img id="img-result" alt="Gambar dengan mask dan label objek">
+            <div class="split-handle" aria-hidden="true"><span></span></div>
+            <span class="side-label side-label-left" aria-hidden="true">Asli</span>
+            <span class="side-label side-label-right" aria-hidden="true">Hasil</span>
+            <input type="range" class="split-input" id="split" min="0" max="100" value="50"
+                   aria-label="Geser untuk membandingkan gambar asli dan hasil">
+          </div>
+        </figure>
+
+        <div class="busy" aria-hidden="true"><span class="spinner"></span><span>Memproses…</span></div>
+      </div>
+    </section>
+
+    <!-- Panel kanan: ringkasan -->
+    <aside class="panel panel-summary" aria-label="Ringkasan deteksi">
+      <section class="block" aria-labelledby="h-ringkasan">
+        <h2 id="h-ringkasan">Ringkasan</h2>
+        <p class="muted" id="summary-empty">Ringkasan muncul setelah gambar diproses.</p>
+        <dl class="metrics" id="metrics" hidden>
+          <div class="metric metric-main">
+            <dt>Objek terdeteksi</dt>
+            <dd id="m-objects"></dd>
+          </div>
+          <div class="metric">
+            <dt>Waktu inferensi</dt>
+            <dd><span id="m-time"></span><small> ms</small></dd>
+          </div>
+          <div class="metric">
+            <dt>Jenis kelas</dt>
+            <dd id="m-classes"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="block block-grow" id="classes-block" aria-labelledby="h-kelas" hidden>
+        <h2 id="h-kelas">Objek per kelas</h2>
+        <ol class="class-list" id="class-list"></ol>
+        <p class="muted" id="class-empty" hidden>Tidak ada objek di atas ambang confidence. Turunkan ambang untuk melihat lebih banyak.</p>
+      </section>
+
+      <p class="footnote" id="footnote"></p>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
+    <span id="toast-text"></span>
+    <button type="button" class="toast-close" id="toast-close" aria-label="Tutup pesan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

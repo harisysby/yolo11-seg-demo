@@ -1,0 +1,13 @@
+# Python 3.12. Torch versi CPU:
+#   uv pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+ultralytics==8.4.244
+torch==2.16.0
+fastapi==0.168.2
+uvicorn==0.58.0
+python-multipart
+httpx
+openvino==2026.5.1
+matplotlib
+pandas
+pytest
+pytest-cov
